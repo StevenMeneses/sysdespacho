@@ -1,4 +1,4 @@
-"""Tipo de cambio (TA3): el bot RPA del BCRP, ahora en Python y guardando en la nube."""
+"""Tipo de cambio (TA4): el bot RPA del BCRP, ahora en Python y guardando en la nube."""
 
 from datetime import date, timedelta
 

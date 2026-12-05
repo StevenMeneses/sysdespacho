@@ -35,7 +35,7 @@ def contexto_en_vivo(sistema, ahora=None) -> str:
     lineas = [f"DATOS EN VIVO (no los menciones como 'contexto'; úsalos para responder).",
               f"Ahora: {fecha_larga(local)}, {local:%H:%M} (hora de Lima)."]
 
-    # Dólar (TA3)
+    # Dólar (TA4)
     tipos = sistema.despachos._tipos_cambio()
     if tipos:
         tc = tipos[0]
@@ -44,7 +44,7 @@ def contexto_en_vivo(sistema, ahora=None) -> str:
     else:
         lineas.append("Dólar BCRP: aún no se ejecutó el bot (página Tipo de cambio).")
 
-    # Despachos (TA1 + TA3 + TA4)
+    # Despachos (TA1 + TA4 + TA3)
     estados = sistema.despachos.todos(ahora)
     if estados:
         total_soles = sum(e.valor_soles or 0 for e in estados)
@@ -63,9 +63,14 @@ def contexto_en_vivo(sistema, ahora=None) -> str:
     else:
         lineas.append("Despachos registrados: ninguno.")
 
-    # Sensor (TA4)
+    # Sensor (TA3)
     r = sistema.receptor
     lecturas = r.lecturas(300)
+    registrado = any(e.despacho["contenedor"] == r.contenedor for e in estados)
+    if not registrado:
+        lineas.append(f"OJO: el sensor está instalado en {r.contenedor} por configuración, pero {r.contenedor} "
+                      "NO está registrado como despacho: no tiene cliente, hora, valor ni prioridad. "
+                      "Si preguntan, explícalo y sugiere registrarlo (página Despachos o pidiéndotelo).")
     if lecturas:
         u = lecturas[-1]
         hace = int((ahora - a_utc(u["recibido_en"])).total_seconds() // 60)

@@ -1,4 +1,4 @@
-"""Asistente IA (TA2): DespachoBot integrado con despachos (TA1), dólar BCRP (TA3) y sensor (TA4)."""
+"""Asistente IA (TA2): DespachoBot integrado con despachos (TA1), dólar BCRP (TA4) y sensor (TA3)."""
 
 import json
 from datetime import datetime, timezone

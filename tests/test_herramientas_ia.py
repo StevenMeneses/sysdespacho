@@ -60,7 +60,7 @@ def test_alerta_usa_datos_registrados(sistema):
 
 
 def test_informacion_del_proyecto(sistema):
-    r = ejecutar(sistema, "informacion_proyecto", tema="ta3")
+    r = ejecutar(sistema, "informacion_proyecto", tema="ta4")
     assert "PD04637PD" in r["contenido"] and "n8n" in r["contenido"]
     equipo = ejecutar(sistema, "informacion_proyecto", tema="equipo")["contenido"]
     assert "Francheskoly Antonely Arone Nizama" in equipo and "Steven Michel Meneses Claudio" in equipo
@@ -177,3 +177,12 @@ def test_usa_modelo_de_respaldo(monkeypatch):
     texto, _ = asistente.responder(cliente, "openai/gpt-oss-120b", asistente.mensajes_iniciales(), None,
                                    modelo_respaldo="openai/gpt-oss-20b")
     assert texto == "ok" and usados == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+
+
+def test_contexto_avisa_si_el_contenedor_del_sensor_no_esta_registrado(sistema):
+    from sysdespacho.ia.contexto import contexto_en_vivo
+    sistema.receptor.simular("IMPACTO")
+    assert "NO está registrado como despacho" in contexto_en_vivo(sistema)
+    sistema.despachos.registrar(contenedor="CONT-001", cliente="A", destino="Callao",
+                                hora_programada=datetime.now(timezone.utc) + timedelta(hours=1))
+    assert "NO está registrado" not in contexto_en_vivo(sistema)

@@ -1,4 +1,4 @@
-"""Receptor MQTT del sensor (TA4), ahora guardando en la base común y disparando alertas.
+"""Receptor MQTT del sensor (TA3), ahora guardando en la base común y disparando alertas.
 
 Para cuidar la cuota gratuita de Firestore (20 000 escrituras/día):
 - Las lecturas MOVIMIENTO/IMPACTO se guardan siempre.

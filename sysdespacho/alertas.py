@@ -1,4 +1,4 @@
-"""Alertas automáticas: une el sensor (TA4) y los despachos (TA1) con los avisos (TA2)."""
+"""Alertas automáticas: une el sensor (TA3) y los despachos (TA1) con los avisos (TA2)."""
 
 import logging
 import threading

@@ -10,11 +10,13 @@ SysDespacho es un proyecto académico de estudiantes de la Universidad Tecnológ
 un sistema para controlar el despacho de contenedores de fruta de exportación. El caso de estudio es
 Agroindustrias Huaral (Agrihusac), desde su planta en Huaral hacia los puertos del Callao, Paita y
 Chancay. Proyecto del curso Herramientas de Desarrollo Profesional TIC (46639) de la Universidad
-Tecnológica del Perú (UTP), docente Fredy Arturo Calle Bustinza. Se desarrolló en 4 tareas (TA1 a TA4)
-que ahora están unidas en una sola aplicación web en Python con los datos en la nube (Firebase Firestore).
+Tecnológica del Perú (UTP), docente Fredy Arturo Calle Bustinza. Es el PROYECTO FINAL del curso (semana 18, 50% de la nota): une en una sola aplicación web en Python,
+con los datos en la nube (Firebase Firestore), las tareas TA1 (DevOps y CI/CD, semana 4), TA2 (IA y
+prompt engineering, semana 7), TA3 (IoT, semana 10) y TA4 (RPA, semana 13). La TA5 del curso es de
+realidad aumentada/virtual y metaverso (semana 16).
 """,
     "equipo": """
-Integrantes (4 personas, según el informe de la TA3):
+Integrantes (4 personas, según el informe de la TA4):
 1) Francheskoly Antonely Arone Nizama (código U23308903);
 2) Jezer Farid Mejia Cruzado (U23239424);
 3) Steven Michel Meneses Claudio (U22219612);
@@ -36,8 +38,8 @@ Google Sheets (gspread con cuenta de servicio), enviar alertas por Gmail (SMTP c
 aplicación) y por WhatsApp (WAHA), y un proceso completo que hace todo junto. Interfaz en Streamlit.
 Nunca envía mensajes ni registra datos sin un pedido explícito del usuario.
 """,
-    "ta3": """
-TA3 · Bot RPA del tipo de cambio del BCRP. Originalmente un flujo low-code en n8n (versión 2.35.6);
+    "ta4": """
+TA4 · Bot RPA del tipo de cambio del BCRP. Originalmente un flujo low-code en n8n (versión 2.35.6);
 ahora también en Python. Consulta el portal estadisticas.bcrp.gob.pe (sin login ni CAPTCHA), series
 diarias PD04637PD (compra) y PD04638PD (venta) del tipo de cambio interbancario en soles por dólar.
 Pasos: arma la URL con el rango de fechas, lee la tabla HTML (table.series, td.periodo, td.dato),
@@ -49,10 +51,10 @@ y mes completo de setiembre (22/22 coinciden). Ahorro estimado: un mes a mano to
 (estimación); el bot tarda unos 2 segundos. Sirve para pasar a soles el valor de los despachos,
 que se facturan en dólares.
 """,
-    "ta4": """
-TA4 · Monitoreo IoT. Un celular Android con la app Sensor Spot actúa como sensor: envía su
+    "ta3": """
+TA3 · Monitoreo IoT. Un celular Android con la app Sensor Spot actúa como sensor: envía su
 acelerómetro (ejes X, Y, Z) en JSON por MQTT al broker público broker.hivemq.com (puerto 1883 desde
-el celular; el panel usa WebSocket seguro en el 8884), topic sysdespacho/frankarone/ta3/acelerometro.
+el celular; el panel usa WebSocket seguro en el 8884), topic sysdespacho/grupo4tic/tafinal/acelerometro.
 Un receptor en Python (paho-mqtt) calcula magnitud = raíz(x²+y²+z²) y variación = |magnitud − 9,81|.
 Variación ≥ 2,50 → IMPACTO; ≥ 0,75 → MOVIMIENTO; si no → NORMAL (límites demostrativos, no calibración
 industrial). El panel muestra un medidor de riesgo, un radar de los ejes, la distribución de estados,
@@ -61,16 +63,16 @@ una versión web con Supabase.
 """,
     "integracion": """
 Las 4 TAs: TA1 = despachos por hora; TA2 = asistente IA y avisos (correo, WhatsApp, Sheets);
-TA3 = bot RPA del tipo de cambio del BCRP; TA4 = sensor IoT del contenedor.
+TA4 = bot RPA del tipo de cambio del BCRP; TA3 = sensor IoT del contenedor.
 Integración de las 4 TAs: todo gira alrededor del código del contenedor (por ejemplo CONT-001).
-Cada despacho tiene su estado por hora (TA1), el estado de su sensor (TA4) y su valor en soles
-calculado con el tipo de cambio COMPRA del BCRP vigente en la fecha del despacho (TA3).
+Cada despacho tiene su estado por hora (TA1), el estado de su sensor (TA3) y su valor en soles
+calculado con el tipo de cambio COMPRA del BCRP vigente en la fecha del despacho (TA4).
 Prioridad: ALTA si el sensor marca IMPACTO; MEDIA si está RETRASADO o con MOVIMIENTO; BAJA en otro caso.
 Alertas automáticas (TA2): correo y WhatsApp cuando el sensor detecta un IMPACTO (máximo una cada 5
 minutos por contenedor) y cuando un despacho pasa a RETRASADO (una sola vez); quedan registradas.
 DespachoBot puede consultar despachos, sensor y tipo de cambio. El panel tiene 5 páginas: Inicio,
 Despachos, Asistente IA, Tipo de cambio y Monitoreo IoT. Se puede descargar un Excel de despachos
-valorizados en soles (la mejora propuesta en el informe de la TA3).
+valorizados en soles (la mejora propuesta en el informe de la TA4).
 """,
     "nube": """
 Base de datos en la nube: Firebase, proyecto sysdespacho-tic, Cloud Firestore en modo producción en
@@ -87,7 +89,7 @@ Python 3, Streamlit (interfaz web), Groq (IA, modelo openai/gpt-oss-20b y Whispe
 Cloud Firestore, paho-mqtt y HiveMQ (IoT), Sensor Spot (Android), requests y BeautifulSoup (bot BCRP),
 openpyxl (Excel), ECharts (gráficos), gspread (Google Sheets), SMTP de Gmail, WAHA (WhatsApp), pytest
 (pruebas), Docker y Docker Compose, Git, GitHub y GitHub Actions (CI). Antes: Java 21 y Maven (TA1),
-n8n (TA3), SQLite y Supabase (TA4).
+n8n (TA4), SQLite y Supabase (TA3).
 """,
     "ejecucion": """
 Cómo ejecutarlo: en la carpeta SysDespacho, doble clic en iniciar.bat (crea el entorno, instala lo

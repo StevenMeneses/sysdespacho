@@ -27,16 +27,16 @@ POR_DEFECTO = {
     "GROQ_MODEL": "openai/gpt-oss-120b",
     "GROQ_MODEL_RESPALDO": "openai/gpt-oss-20b",
     "GROQ_AUDIO_MODEL": "whisper-large-v3-turbo",
-    # TA3 · Tipo de cambio
+    # TA4 · Tipo de cambio
     "BCRP_URL": "https://estadisticas.bcrp.gob.pe",
     "BCRP_SERIE_COMPRA": "PD04637PD",
     "BCRP_SERIE_VENTA": "PD04638PD",
     "BCRP_MINIMO_FECHAS": "10",
     "BCRP_DIAS": "30",
     "CARPETA_SALIDA": "salida",
-    # TA4 · IoT
+    # TA3 · IoT
     "MQTT_URL": "wss://broker.hivemq.com:8884/mqtt",
-    "MQTT_TOPIC": "sysdespacho/frankarone/ta3/acelerometro",
+    "MQTT_TOPIC": "sysdespacho/grupo4tic/tafinal/acelerometro",
     "IOT_CONTENEDOR": "CONT-001",
     "IOT_SEGUNDOS_ENTRE_NORMALES": "10",
     # Alertas automáticas

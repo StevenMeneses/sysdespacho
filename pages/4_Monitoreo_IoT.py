@@ -1,4 +1,4 @@
-"""Monitoreo IoT (TA4): acelerómetro del celular vía MQTT, con alertas automáticas por impacto."""
+"""Monitoreo IoT (TA3): acelerómetro del celular vía MQTT, con alertas automáticas por impacto."""
 
 from datetime import datetime, timezone
 
@@ -28,6 +28,10 @@ with st.sidebar:
                 datos_cambiaron()
 
 st.title("Centro de monitoreo IoT")
+if not sistema.repo.obtener_despacho(receptor.contenedor):
+    st.info(f"El sensor está instalado en **{receptor.contenedor}**, pero ese contenedor todavía no está "
+            "registrado como despacho. Regístralo en **Despachos** (o carga la demostración) para ver su "
+            "cliente, destino, valor en soles y prioridad.", icon="ℹ️")
 st.caption(f"Sensor instalado en **{receptor.contenedor}** · topic `{receptor.topic}` · "
            f"las NORMAL repetidas se guardan cada {receptor.segundos_normales} s para cuidar la cuota.")
 

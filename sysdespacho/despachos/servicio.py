@@ -70,7 +70,7 @@ class EstadoCompleto:
 
 
 class ServicioDespachos:
-    """Combina despachos (TA1), tipo de cambio (TA3) y sensor (TA4)."""
+    """Combina despachos (TA1), tipo de cambio (TA4) y sensor (TA3)."""
 
     def __init__(self, repo, zona: str = "America/Lima", minutos_sensor_vigente: int = 10,
                  ultima_lectura_en_memoria=None, segundos_cache_tc: int = 300):

@@ -1,4 +1,4 @@
-"""Mensajes con el formato de Sensor Spot y lecturas de prueba (TA4)."""
+"""Mensajes con el formato de Sensor Spot y lecturas de prueba (TA3)."""
 
 import json
 import math

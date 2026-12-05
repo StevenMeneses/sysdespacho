@@ -1,4 +1,4 @@
-"""Bot del tipo de cambio del BCRP en Python (TA3).
+"""Bot del tipo de cambio del BCRP en Python (TA4).
 
 Hace lo mismo que el flujo de n8n del informe:
 1. Abre la tabla de resultados del portal de series estadísticas.

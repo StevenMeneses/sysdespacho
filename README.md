@@ -1,21 +1,21 @@
 # SysDespacho · Sistema unificado
 
-Control de despachos de contenedores de **Agroindustrias Huaral**. Une en una sola aplicación Python las cuatro tareas del curso Herramientas de Desarrollo Profesional TIC (UTP), con los datos en la nube (**Cloud Firestore**).
+Control de despachos de contenedores de **Agroindustrias Huaral**. **Proyecto final** del curso Herramientas de Desarrollo Profesional TIC (UTP): une en una sola aplicación Python las tareas TA1 a TA4, con los datos en la nube (**Cloud Firestore**).
 
 | TA | Módulo | Qué aporta al sistema |
 |---|---|---|
 | TA1 | `sysdespacho/despachos` | Clasifica cada despacho por hora: A_TIEMPO, PROXIMO, RETRASADO |
 | TA2 | `sysdespacho/ia` + `notificaciones` | DespachoBot (Groq) por texto o voz; correo, WhatsApp y Google Sheets |
-| TA3 | `sysdespacho/tipo_cambio` | Bot del tipo de cambio del BCRP (antes en n8n, ahora en Python) |
-| TA4 | `sysdespacho/iot` | Sensor de movimiento e impactos (acelerómetro + MQTT) |
+| TA3 | `sysdespacho/iot` | Sensor de movimiento e impactos (acelerómetro + MQTT) |
+| TA4 | `sysdespacho/tipo_cambio` | Bot RPA del tipo de cambio del BCRP (antes en n8n, ahora en Python) |
 
 ## Qué hacen juntas
 
-- **Estado completo de cada contenedor:** hora (TA1) + sensor (TA4) + valor en soles con el dólar del BCRP (TA3).
+- **Estado completo de cada contenedor:** hora (TA1) + sensor (TA3) + valor en soles con el dólar del BCRP (TA4).
 - **Semáforo de prioridad:** 🔴 ALTA si el sensor detecta IMPACTO · 🟡 MEDIA si está RETRASADO o con MOVIMIENTO · 🟢 BAJA en otro caso.
 - **Alertas automáticas (TA2):** correo y WhatsApp cuando el sensor marca IMPACTO (máximo una cada 5 min por contenedor) o cuando un despacho pasa a RETRASADO (una vez). Quedan registradas en Firestore con el resultado de cada canal.
 - **DespachoBot sabe de todo:** “¿cómo va el CONT-001 y cuánto vale en soles?”, “¿cómo está el sensor?”, “¿a cuánto está el dólar?”, y también sobre el proyecto: qué es cada TA, el equipo, las tecnologías, la nube o cómo se ejecuta (herramientas `informacion_proyecto` y `resumen_del_sistema`).
-- **Excel de despachos valorizados en soles**, la mejora que proponía el informe de la TA3.
+- **Excel de despachos valorizados en soles**, la mejora que proponía el informe de la TA4.
 
 ## Arquitectura
 
@@ -50,8 +50,8 @@ SysDespacho/
 │   ├── despachos/            ← TA1
 │   ├── ia/                   ← TA2 (herramientas y conversación)
 │   ├── notificaciones/       ← TA2 (correo, WhatsApp, Sheets)
-│   ├── tipo_cambio/          ← TA3 (bot BCRP y Excel)
-│   ├── iot/                  ← TA4 (receptor MQTT, gráficos)
+│   ├── iot/                  ← TA3 (receptor MQTT, gráficos)
+│   ├── tipo_cambio/          ← TA4 (bot BCRP y Excel)
 │   └── alertas.py            ← alertas automáticas
 ├── tests/                    ← 50 pruebas (con páginas reales del BCRP como fixtures)
 ├── iniciar.bat · probar.bat   ← arranque y pruebas con doble clic
