@@ -1,0 +1,13 @@
+.git/
+.github/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+salida/
+tests/
+.env
+*firebase-adminsdk*.json
+service_account.json
+.streamlit/secrets.toml

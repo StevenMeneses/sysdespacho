@@ -1,0 +1,19 @@
+# Secretos: NUNCA subir
+.env
+*firebase-adminsdk*.json
+service_account.json
+.streamlit/secrets.toml
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Salidas
+salida/
+
+# IDE
+.vscode/
+.idea/

@@ -1,0 +1,14 @@
+# Levanta todo SysDespacho con:  docker compose up -d   →  http://localhost:8501
+services:
+  sysdespacho:
+    build: .
+    ports:
+      - "8501:8501"
+    env_file: .env
+    environment:
+      FIREBASE_CREDENTIALS: /secretos/firebase.json
+    volumes:
+      # Cambia el nombre de la izquierda por el de tu archivo de Firebase.
+      - ./firebase-adminsdk.json:/secretos/firebase.json:ro
+      - ./salida:/app/salida
+    restart: unless-stopped

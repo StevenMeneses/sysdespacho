@@ -1,0 +1,14 @@
+streamlit==1.64.0
+streamlit-echarts==0.4.0
+firebase-admin>=7.0
+groq==1.7.0
+python-dotenv==1.2.3
+gspread==6.2.1
+google-auth==2.58.1
+requests==2.34.2
+beautifulsoup4>=4.12
+openpyxl>=3.1
+paho-mqtt==2.1.0
+pandas>=2.2
+tzdata>=2024.1
+pytest==9.1.1
