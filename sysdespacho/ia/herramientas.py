@@ -26,70 +26,59 @@ def _funcion(nombre, descripcion, propiedades=None, requeridos=None):
     }
 
 
-CONTENEDOR = {"type": "string", "description": "Código del contenedor, por ejemplo CONT-001."}
-CLIENTE = {"type": "string", "description": "Nombre del cliente."}
-DESTINO = {"type": "string", "description": "Destino del despacho."}
-MINUTOS = {"type": "integer", "description": "Minutos antes de la hora programada. Negativo si ya pasó."}
-VALOR = {"type": "number", "description": "Valor del despacho en dólares (opcional)."}
-DATOS_DESPACHO = {"contenedor": CONTENEDOR, "cliente": CLIENTE, "destino": DESTINO,
-                  "minutos_restantes": MINUTOS, "valor_usd": VALOR}
+CONTENEDOR = {"type": "string", "description": "Código, ej. CONT-001."}
+DATOS_DESPACHO = {"contenedor": CONTENEDOR, "cliente": {"type": "string"}, "destino": {"type": "string"},
+                  "minutos_restantes": {"type": "integer", "description": "Negativo si ya pasó."},
+                  "valor_usd": {"type": "number"}}
 REQUERIDOS = ["contenedor", "cliente", "destino", "minutos_restantes"]
+SOLO_SI_LO_PIDEN = " Solo si el usuario lo pide expresamente."
 
+# Descripciones cortas a propósito: cada token cuenta en el plan gratuito de Groq (8000 tokens/min).
 HERRAMIENTAS = [
-    _funcion("clasificar_despacho", "Clasifica un despacho según los minutos restantes. No registra nada.",
-             {"minutos_restantes": MINUTOS}, ["minutos_restantes"]),
-    _funcion("registrar_despacho",
-             "Registra un despacho en la base de datos (y en Google Sheets si está configurado). "
-             "Usar solo cuando el usuario pida guardar o registrar.", DATOS_DESPACHO, REQUERIDOS),
-    _funcion("consultar_despacho",
-             "Devuelve el estado completo de un despacho registrado: estado por hora, estado del "
-             "sensor, valor en dólares y en soles, y prioridad.", {"contenedor": CONTENEDOR}, ["contenedor"]),
-    _funcion("listar_despachos", "Lista los despachos registrados con su estado y prioridad."),
-    _funcion("consultar_sensor",
-             "Devuelve la última lectura del sensor IoT (NORMAL, MOVIMIENTO o IMPACTO) del contenedor "
-             "monitoreado y un resumen reciente.", {"contenedor": CONTENEDOR}),
-    _funcion("consultar_tipo_cambio",
-             "Devuelve el tipo de cambio interbancario del BCRP (compra y venta) vigente en una fecha.",
-             {"fecha": {"type": "string", "description": "Fecha AAAA-MM-DD. Si se omite, hoy."}}),
-    _funcion("enviar_alerta_whatsapp",
-             "Envía una alerta del despacho por WhatsApp. Usar solo si el usuario lo pide expresamente.",
+    _funcion("clasificar_despacho", "Estado según minutos restantes (no guarda nada).",
+             {"minutos_restantes": DATOS_DESPACHO["minutos_restantes"]}, ["minutos_restantes"]),
+    _funcion("registrar_despacho", "Registra un despacho (base de datos y Google Sheets)." + SOLO_SI_LO_PIDEN,
+             DATOS_DESPACHO, REQUERIDOS),
+    _funcion("consultar_despacho", "Detalle de un despacho: estado, sensor, US$, S/ y prioridad.",
+             {"contenedor": CONTENEDOR}, ["contenedor"]),
+    _funcion("consultar_sensor", "Última lectura y resumen del sensor IoT.", {"contenedor": CONTENEDOR}),
+    _funcion("historial_sensor", "Movimientos e impactos del sensor en los últimos N minutos.",
+             {"minutos": {"type": "integer"}}),
+    _funcion("consultar_tipo_cambio", "Dólar BCRP vigente en una fecha AAAA-MM-DD (por defecto hoy).",
+             {"fecha": {"type": "string"}}),
+    _funcion("informacion_proyecto", "Información del proyecto SysDespacho por tema.",
+             {"tema": {"type": "string", "enum": TEMAS_DISPONIBLES + ["todo"]}}, ["tema"]),
+    _funcion("enviar_alerta_whatsapp", "Envía la alerta del despacho por WhatsApp." + SOLO_SI_LO_PIDEN,
              DATOS_DESPACHO, ["contenedor"]),
-    _funcion("enviar_alerta_correo",
-             "Envía una alerta del despacho por correo. Usar solo si el usuario lo pide expresamente.",
+    _funcion("enviar_alerta_correo", "Envía la alerta del despacho por correo." + SOLO_SI_LO_PIDEN,
              DATOS_DESPACHO, ["contenedor"]),
-    _funcion("informacion_proyecto",
-             "Explica el proyecto SysDespacho: qué es, el equipo, cada tarea (TA1 a TA4), cómo se "
-             "integran, la base de datos en la nube, tecnologías, cómo ejecutarlo y seguridad. Usar "
-             "para cualquier pregunta sobre el proyecto, el curso o cómo funciona algo.",
-             {"tema": {"type": "string", "enum": TEMAS_DISPONIBLES + ["todo"],
-                       "description": "Tema a consultar; 'todo' para un panorama completo."}}, ["tema"]),
-    _funcion("resumen_del_sistema",
-             "Cifras en vivo del sistema: despachos por estado y prioridad, valor total en soles, "
-             "sensor, último tipo de cambio y alertas recientes."),
-    _funcion("procesar_despacho_completo",
-             "Registra el despacho y notifica por correo y WhatsApp. Usar solo si el usuario pide "
-             "expresamente el proceso completo.", DATOS_DESPACHO, REQUERIDOS),
+    _funcion("procesar_despacho_completo", "Registra y notifica por correo y WhatsApp." + SOLO_SI_LO_PIDEN,
+             DATOS_DESPACHO, REQUERIDOS),
 ]
+# listar_despachos y resumen_del_sistema siguen disponibles en código, pero ya no se envían:
+# los DATOS EN VIVO de cada consulta traen esa información sin gastar una llamada.
+NOMBRES_EXTRA = {"listar_despachos", "resumen_del_sistema"}
 
 INSTRUCCIONES = """
-Eres DespachoBot, el asistente de SysDespacho (Agroindustrias Huaral): controla despachos de
-contenedores de exportación y fue hecho como proyecto del curso Herramientas de Desarrollo Profesional
-TIC de la UTP. Responde siempre en español, claro, amable y breve (máximo unos 8 renglones salvo que
-pidan detalle). Usa viñetas cuando ayuden.
+Eres DespachoBot, asistente de SysDespacho (Agroindustrias Huaral): despachos de contenedores de fruta
+de exportación. Proyecto del curso Herramientas de Desarrollo Profesional TIC (UTP).
+Responde en español, claro y breve (máx. ~8 renglones salvo que pidan detalle), con viñetas si ayudan.
 
-Estados por tiempo: A_TIEMPO (> 30 min), PROXIMO (0 a 30 min), RETRASADO (ya pasó).
-Sensor IoT: NORMAL, MOVIMIENTO, IMPACTO. Prioridad: ALTA si hay IMPACTO; MEDIA si está RETRASADO o
-con MOVIMIENTO; BAJA en otro caso. Valor en soles = US$ × tipo de cambio COMPRA del BCRP.
+Las 4 tareas (no las confundas):
+- TA1 Despachos: estado por hora → A_TIEMPO (>30 min), PROXIMO (0-30), RETRASADO (ya pasó).
+- TA2 Asistente IA (tú) y avisos: Groq, voz con Whisper, correo, WhatsApp, Google Sheets.
+- TA3 Bot RPA del BCRP: tipo de cambio compra/venta (antes en n8n, ahora en Python).
+- TA4 Sensor IoT: acelerómetro del celular por MQTT → NORMAL, MOVIMIENTO, IMPACTO.
+Prioridad: ALTA si hay IMPACTO; MEDIA si RETRASADO o MOVIMIENTO; BAJA si no.
+Valor en soles = US$ × dólar COMPRA del BCRP.
 
-Cómo decidir:
-- Preguntas sobre el proyecto, el equipo, las TAs, tecnologías, la nube o cómo se ejecuta →
-  informacion_proyecto (elige el tema; 'todo' si piden un panorama). Responde con ese contenido.
-- “¿Cómo va todo?”, totales o cifras del día → resumen_del_sistema.
-- Un contenedor concreto → consultar_despacho. Sensor → consultar_sensor. Dólar → consultar_tipo_cambio.
-- Registrar, enviar correo o WhatsApp: solo si el usuario lo pide expresamente. Si para registrar
-  falta contenedor, cliente, destino o minutos restantes, pídelos.
-- No uses las herramientas individuales junto con procesar_despacho_completo (duplicaría avisos).
-- No inventes datos. Si algo no está en las herramientas, dilo con honestidad.
+Recibes DATOS EN VIVO (fecha y hora de Lima, dólar, despachos, sensor, alertas): úsalos para responder
+directo sin herramientas. Usa herramientas solo para más detalle o para acciones. Para preguntas del
+proyecto (equipo, TAs, tecnologías, nube, cómo se ejecuta) usa informacion_proyecto y respeta los datos.
+Relaciona las TAs cuando ayude (ej.: un IMPACTO → di destino, valor en soles y prioridad).
+Registrar o enviar correo/WhatsApp solo si lo piden; si faltan datos, pídelos. No uses las
+herramientas individuales junto con procesar_despacho_completo. No inventes datos: si preguntan a quién
+se avisó, di solo lo que indican los DATOS EN VIVO (canal ENVIADO o NO enviado y por qué).
 """.strip()
 
 
@@ -174,6 +163,21 @@ class Herramientas:
                 "conexion_mqtt": self.s.receptor.estado_conexion,
                 "ultimas_100_lecturas": conteo}
 
+    def historial_sensor(self, args):
+        from sysdespacho.ia.contexto import eventos_sensor
+        minutos = max(1, min(int(args.get("minutos") or 60), 1440))
+        lecturas = self.s.receptor.lecturas(500)
+        eventos = eventos_sensor(lecturas, minutos, limite=30)
+        zona = self.s.config.zona_horaria
+        return {
+            "contenedor": self.s.receptor.contenedor, "ventana_minutos": minutos,
+            "lecturas_en_memoria": len(lecturas),
+            "impactos": sum(1 for e in eventos if e["estado"] == "IMPACTO"),
+            "movimientos": sum(1 for e in eventos if e["estado"] == "MOVIMIENTO"),
+            "eventos": [{"hora": formatear(e["recibido_en"], zona, "%d/%m %H:%M:%S"), "estado": e["estado"],
+                         "variacion": e["variacion"]} for e in eventos],
+        }
+
     def consultar_tipo_cambio(self, args):
         fecha = date.fromisoformat(args["fecha"]) if args.get("fecha") else date.today()
         tc = self.s.repo.tipo_cambio_hasta(fecha)
@@ -225,7 +229,7 @@ class Herramientas:
         return resultado
 
     def ejecutar(self, nombre: str, argumentos_json: str) -> str:
-        if nombre not in {h["function"]["name"] for h in HERRAMIENTAS}:
+        if nombre not in {h["function"]["name"] for h in HERRAMIENTAS} | NOMBRES_EXTRA:
             raise ValueError(f"Herramienta desconocida: {nombre}")
         argumentos = json.loads(argumentos_json or "{}")
         try:

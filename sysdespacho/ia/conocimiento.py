@@ -6,16 +6,20 @@ el modelo solo pide el tema que necesita. Esto ayuda con el límite gratuito de 
 
 TEMAS = {
     "general": """
-SysDespacho es un sistema para controlar el despacho de contenedores de fruta de exportación de
+SysDespacho es un proyecto académico de estudiantes de la Universidad Tecnológica del Perú (UTP):
+un sistema para controlar el despacho de contenedores de fruta de exportación. El caso de estudio es
 Agroindustrias Huaral (Agrihusac), desde su planta en Huaral hacia los puertos del Callao, Paita y
 Chancay. Proyecto del curso Herramientas de Desarrollo Profesional TIC (46639) de la Universidad
 Tecnológica del Perú (UTP), docente Fredy Arturo Calle Bustinza. Se desarrolló en 4 tareas (TA1 a TA4)
 que ahora están unidas en una sola aplicación web en Python con los datos en la nube (Firebase Firestore).
 """,
     "equipo": """
-Integrantes (según el informe de la TA3): Arone Nizama, Francheskoly Antonely (U23308903);
-Mejia Cruzado, Jezer Farid (U23239424); Meneses Claudio, Steven Michel (U22219612);
-Ruiz Leon, Angela Valeria (U23214480).
+Integrantes (4 personas, según el informe de la TA3):
+1) Francheskoly Antonely Arone Nizama (código U23308903);
+2) Jezer Farid Mejia Cruzado (U23239424);
+3) Steven Michel Meneses Claudio (U22219612);
+4) Angela Valeria Ruiz Leon (U23214480).
+Docente: Fredy Arturo Calle Bustinza. Curso: Herramientas de Desarrollo Profesional TIC (46639), UTP.
 """,
     "ta1": """
 TA1 · Clasificación de despachos (DevOps y CI/CD). Empezó en Java 21 con Maven y JUnit, y luego se
@@ -56,6 +60,8 @@ la variación en el tiempo, el historial y la bitácora MQTT. Antes guardaba en 
 una versión web con Supabase.
 """,
     "integracion": """
+Las 4 TAs: TA1 = despachos por hora; TA2 = asistente IA y avisos (correo, WhatsApp, Sheets);
+TA3 = bot RPA del tipo de cambio del BCRP; TA4 = sensor IoT del contenedor.
 Integración de las 4 TAs: todo gira alrededor del código del contenedor (por ejemplo CONT-001).
 Cada despacho tiene su estado por hora (TA1), el estado de su sensor (TA4) y su valor en soles
 calculado con el tipo de cambio COMPRA del BCRP vigente en la fecha del despacho (TA3).

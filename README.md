@@ -101,9 +101,13 @@ El plan Spark permite 50 000 lecturas y 20 000 escrituras al día:
 - Las listas del panel se guardan en caché 30 s y los retrasos se revisan cada 120 s.
 - Streamlit no vigila archivos (`fileWatcherType = "none"`).
 
-## Límites de Groq (plan gratuito)
+## DespachoBot (Groq)
 
-DespachoBot envía solo las últimas 14 entradas de la conversación, limita cada respuesta a 900 tokens, usa razonamiento “low” y guarda el conocimiento del proyecto en una herramienta (no en cada mensaje). Si Groq responde “demasiadas consultas” (429), reintenta solo y, si sigue, pide esperar unos segundos sin perder la conversación.
+- **Sabe lo que pasa en vivo:** antes de cada pregunta recibe un resumen con la fecha y hora de Lima, el último dólar del BCRP, los despachos con su estado, valor en soles y prioridad, los últimos movimientos e impactos del sensor y si cada alerta se envió o no. Responde eso al instante, sin herramientas, y no lee Firestore para armarlo.
+- **Sabe del proyecto:** equipo, curso, cada TA, cómo se integran, tecnologías, nube y cómo ejecutarlo (`informacion_proyecto`).
+- **Modelos:** `openai/gpt-oss-120b` y, si llega a su límite por minuto, pasa al instante a `openai/gpt-oss-20b`, que tiene su propia cuota. Si ambos están limitados, espera hasta ~19 s y pide reintentar sin perder la conversación.
+- **Cuida la cuota gratuita (8 000 tokens/min por modelo):** herramientas con descripciones cortas, historial de 10 mensajes y respuestas de hasta 700 tokens.
+- En la página del asistente, **“Lo que la IA ve ahora”** muestra exactamente esos datos en vivo.
 
 ## Pruebas
 

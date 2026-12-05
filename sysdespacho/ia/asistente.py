@@ -10,9 +10,9 @@ import time
 from sysdespacho.ia.herramientas import HERRAMIENTAS, INSTRUCCIONES
 
 MAX_RONDAS = 4          # máximo de idas y vueltas con herramientas por pregunta
-MAX_HISTORIAL = 14      # mensajes de la conversación que se envían (además del de sistema)
-MAX_TOKENS = 900
-ESPERAS_429 = (2, 5)    # segundos entre reintentos si Groq limita
+MAX_HISTORIAL = 10      # mensajes de la conversación que se envían (además del de sistema)
+MAX_TOKENS = 700
+ESPERAS_429 = (3, 6, 10)  # si los 2 modelos están limitados: espera y reintenta (≈19 s máx.)
 
 
 class LimiteGroq(RuntimeError):
@@ -52,13 +52,41 @@ def _crear(cliente, **kwargs):
             time.sleep(espera)
 
 
-def responder(cliente, modelo: str, mensajes: list, herramientas) -> tuple:
+def _con_contexto(mensajes: list, contexto: str) -> list:
+    """Inserta los datos en vivo después del mensaje de sistema (no se guardan en el historial)."""
+    recortados = recortar(mensajes)
+    if not contexto:
+        return recortados
+    return recortados[:1] + [{"role": "system", "content": contexto}] + recortados[1:]
+
+
+def _crear_con_respaldo(cliente, modelos, **kwargs):
+    """Si un modelo llega a su límite por minuto, pasa al otro de inmediato (cada modelo tiene su
+    propia cuota en Groq). Solo si todos están limitados, espera unos segundos y reintenta."""
+    modelos = [m for m in modelos if m]
+    for espera in (0, *ESPERAS_429):
+        if espera:
+            time.sleep(espera)
+        for modelo in modelos:
+            extra = {"reasoning_effort": "low"} if modelo.startswith("openai/gpt-oss") else {}
+            try:
+                return cliente.chat.completions.create(model=modelo, **kwargs, **extra)
+            except Exception as error:
+                if not _es_limite(error):
+                    raise
+    raise LimiteGroq("Groq está recibiendo muchas consultas en este minuto. "
+                     "Espera unos segundos y vuelve a preguntar.")
+
+
+def responder(cliente, modelo: str, mensajes: list, herramientas, contexto: str = "",
+              modelo_respaldo: str = "") -> tuple:
     """Agrega la respuesta a ``mensajes`` y devuelve (texto, ejecuciones)."""
-    extra = {"reasoning_effort": "low"} if modelo.startswith("openai/gpt-oss") else {}
+    modelos = [modelo] + ([modelo_respaldo] if modelo_respaldo and modelo_respaldo != modelo else [])
     ejecuciones = []
     for _ in range(MAX_RONDAS):
-        respuesta = _crear(cliente, model=modelo, messages=recortar(mensajes), tools=HERRAMIENTAS,
-                           tool_choice="auto", max_completion_tokens=MAX_TOKENS, temperature=0.3, **extra)
+        respuesta = _crear_con_respaldo(cliente, modelos, messages=_con_contexto(mensajes, contexto),
+                                        tools=HERRAMIENTAS, tool_choice="auto",
+                                        max_completion_tokens=MAX_TOKENS, temperature=0.3)
         mensaje = respuesta.choices[0].message
         if not mensaje.tool_calls:
             texto = mensaje.content or "No tengo una respuesta para eso. ¿Puedes reformular la pregunta?"

@@ -24,7 +24,8 @@ POR_DEFECTO = {
     "MINUTOS_PROXIMO": "30",
     # TA2 · IA
     "GROQ_API_KEY": "",
-    "GROQ_MODEL": "openai/gpt-oss-20b",
+    "GROQ_MODEL": "openai/gpt-oss-120b",
+    "GROQ_MODEL_RESPALDO": "openai/gpt-oss-20b",
     "GROQ_AUDIO_MODEL": "whisper-large-v3-turbo",
     # TA3 · Tipo de cambio
     "BCRP_URL": "https://estadisticas.bcrp.gob.pe",

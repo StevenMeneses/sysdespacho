@@ -14,8 +14,9 @@ def test_herramientas_declaradas():
     nombres = {h["function"]["name"] for h in HERRAMIENTAS}
     assert {"clasificar_despacho", "registrar_despacho", "enviar_alerta_whatsapp", "enviar_alerta_correo",
             "procesar_despacho_completo", "consultar_despacho", "consultar_sensor",
-            "consultar_tipo_cambio", "listar_despachos", "informacion_proyecto",
-            "resumen_del_sistema"} == nombres
+            "consultar_tipo_cambio", "informacion_proyecto", "historial_sensor"} == nombres
+    import json as _json
+    assert len(_json.dumps(HERRAMIENTAS, ensure_ascii=False)) < 4500  # cuidar la cuota de tokens (antes eran ~6200)
 
 
 def test_clasificar(sistema):
@@ -61,7 +62,8 @@ def test_alerta_usa_datos_registrados(sistema):
 def test_informacion_del_proyecto(sistema):
     r = ejecutar(sistema, "informacion_proyecto", tema="ta3")
     assert "PD04637PD" in r["contenido"] and "n8n" in r["contenido"]
-    assert "Steven" in ejecutar(sistema, "informacion_proyecto", tema="equipo")["contenido"]
+    equipo = ejecutar(sistema, "informacion_proyecto", tema="equipo")["contenido"]
+    assert "Francheskoly Antonely Arone Nizama" in equipo and "Steven Michel Meneses Claudio" in equipo
     assert len(ejecutar(sistema, "informacion_proyecto", tema="todo")) >= 10
     assert "error" in ejecutar(sistema, "informacion_proyecto", tema="otra_cosa")
 
@@ -112,3 +114,66 @@ def test_reintenta_si_groq_limita(monkeypatch):
     llamadas["n"] = -10
     with pytest.raises(asistente.LimiteGroq):
         asistente.responder(cliente, "openai/gpt-oss-20b", asistente.mensajes_iniciales(), None)
+
+
+def test_contexto_en_vivo_une_todo(sistema):
+    from sysdespacho.ia.contexto import contexto_en_vivo
+    sistema.repo.guardar_tipos_cambio([{"fecha": "2026-12-03", "compra": 3.472, "venta": 3.474}])
+    sistema.despachos.invalidar_cache()
+    sistema.despachos.registrar(contenedor="CONT-001", cliente="Frutas", destino="Callao",
+                                hora_programada=datetime.now(timezone.utc) + timedelta(minutes=10), valor_usd=1000)
+    sistema.receptor.simular("IMPACTO")
+    texto = contexto_en_vivo(sistema)
+    assert "hora de Lima" in texto and "S/ 3.472" in texto and "2026-12-03" in texto
+    assert "CONT-001" in texto and "S/ 3,472.00" in texto and "prioridad ALTA" in texto
+    assert "IMPACTO CONT-001" in texto and "correo ENVIADO" in texto and "no al cliente" in texto
+
+
+def test_historial_sensor(sistema):
+    sistema.receptor.simular("NORMAL")
+    sistema.receptor.simular("MOVIMIENTO")
+    sistema.receptor.simular("IMPACTO")
+    r = ejecutar(sistema, "historial_sensor", minutos=30)
+    assert r["impactos"] == 1 and r["movimientos"] == 1
+    assert r["eventos"][0]["estado"] == "IMPACTO"  # el más reciente primero
+
+
+def test_contexto_va_despues_del_sistema_y_no_se_guarda():
+    from types import SimpleNamespace
+
+    from sysdespacho.ia import asistente
+    enviados = {}
+
+    def crear(**kwargs):
+        enviados.update(kwargs)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="ok", tool_calls=None))])
+
+    cliente = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=crear)))
+    mensajes = asistente.mensajes_iniciales() + [{"role": "user", "content": "hola"}]
+    asistente.responder(cliente, "openai/gpt-oss-120b", mensajes, None, contexto="DATOS EN VIVO X")
+    assert [m["role"] for m in enviados["messages"]] == ["system", "system", "user"]
+    assert enviados["messages"][1]["content"] == "DATOS EN VIVO X"
+    assert all(m.get("content") != "DATOS EN VIVO X" for m in mensajes)
+
+
+def test_usa_modelo_de_respaldo(monkeypatch):
+    from types import SimpleNamespace
+
+    from sysdespacho.ia import asistente
+    monkeypatch.setattr(asistente, "ESPERAS_429", ())
+
+    class RateLimitError(Exception):
+        pass
+
+    usados = []
+
+    def crear(**kwargs):
+        usados.append(kwargs["model"])
+        if kwargs["model"].endswith("120b"):
+            raise RateLimitError()
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="ok", tool_calls=None))])
+
+    cliente = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=crear)))
+    texto, _ = asistente.responder(cliente, "openai/gpt-oss-120b", asistente.mensajes_iniciales(), None,
+                                   modelo_respaldo="openai/gpt-oss-20b")
+    assert texto == "ok" and usados == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]

@@ -8,9 +8,32 @@ from sysdespacho.ui import (COLOR_ESTADO, ICONO_PRIORIDAD, alertas_recientes, co
 
 sistema = configurar_pagina("Inicio")
 
-st.title("SysDespacho")
-st.caption("Control de despachos de contenedores de Agroindustrias Huaral · Despachos (TA1) · "
-           "Asistente IA (TA2) · Tipo de cambio BCRP (TA3) · Sensor IoT (TA4)")
+st.title("🚢 SysDespacho")
+st.markdown("Control de despachos de contenedores de **Agroindustrias Huaral**: "
+            "**cuándo** sale (TA1), **cómo** viaja (TA4), **cuánto** vale en soles (TA3) "
+            "y una IA que **avisa y responde** sobre todo (TA2).")
+
+accesos = st.columns(4)
+for col, (pagina, titulo, texto, icono) in zip(accesos, [
+    ("pages/1_Despachos.py", "Despachos · TA1", "Semáforo, registro y Excel en soles", "📦"),
+    ("pages/2_Asistente_IA.py", "DespachoBot · TA2", "Pregunta por texto o voz", "🤖"),
+    ("pages/3_Tipo_de_cambio.py", "Dólar BCRP · TA3", "Bot RPA con verificación", "💵"),
+    ("pages/4_Monitoreo_IoT.py", "Sensor IoT · TA4", "Movimiento e impactos en vivo", "📡"),
+]):
+    with col.container(border=True):
+        st.page_link(pagina, label=f"**{titulo}**", icon=icono)
+        st.caption(texto)
+
+with st.expander("🔗 Cómo se complementan las 4 TAs"):
+    st.markdown("""
+| Se combinan | Resultado |
+|---|---|
+| ⏱️ Hora (TA1) + 📡 Sensor (TA4) | **Semáforo**: 🔴 IMPACTO · 🟡 RETRASADO o MOVIMIENTO · 🟢 en orden |
+| 📦 Despacho (TA1) + 💵 Dólar (TA3) | **Valor en soles** con el tipo de cambio compra del día del despacho |
+| 📡 Sensor (TA4) + ✉️ Avisos (TA2) | **Alerta automática** por correo/WhatsApp ante un impacto |
+| ⏱️ Hora (TA1) + ✉️ Avisos (TA2) | **Aviso de retraso**, una sola vez por despacho |
+| 🤖 DespachoBot (TA2) + todo | Responde con la fecha, el dólar, la carga y los últimos movimientos en vivo |
+""")
 
 
 @st.fragment(run_every=15)
