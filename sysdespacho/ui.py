@@ -19,9 +19,21 @@ def _secretos():
         return {}
 
 
-@st.cache_resource(show_spinner="Conectando con la base de datos…")
-def obtener_sistema():
+def _huella_secretos() -> str:
+    """Cambia cuando se editan los Secrets de Streamlit Cloud (sin exponer su contenido)."""
+    import hashlib
+    import json
+    return hashlib.sha256(json.dumps(_secretos(), sort_keys=True, default=str).encode()).hexdigest()
+
+
+@st.cache_resource(show_spinner="Conectando con la base de datos…", max_entries=1)
+def _sistema_para(huella: str):
     return crear_sistema(cargar_config(_secretos()))
+
+
+def obtener_sistema():
+    """Un sistema por configuración: si cambian los Secrets, se arma de nuevo con las claves nuevas."""
+    return _sistema_para(_huella_secretos())
 
 
 def configurar_pagina(titulo: str):
