@@ -186,3 +186,53 @@ def test_contexto_avisa_si_el_contenedor_del_sensor_no_esta_registrado(sistema):
     sistema.despachos.registrar(contenedor="CONT-001", cliente="A", destino="Callao",
                                 hora_programada=datetime.now(timezone.utc) + timedelta(hours=1))
     assert "NO está registrado" not in contexto_en_vivo(sistema)
+
+
+def test_minutos_hasta_elige_la_hora_mas_cercana():
+    from datetime import datetime, timezone
+    from sysdespacho.ia.herramientas import minutos_hasta
+    ahora = datetime(2026, 12, 5, 21, 51, tzinfo=timezone.utc)  # 16:51 en Lima
+    assert minutos_hasta("4:50", ahora) == -1
+    assert minutos_hasta("16:50", ahora) == -1
+    assert minutos_hasta("5:30 pm", ahora) == 39
+    assert minutos_hasta("17:51", ahora) == 60
+
+
+def test_llamada_mal_formada_pasa_al_modelo_de_respaldo():
+    from sysdespacho.ia import asistente
+
+    class Error400(Exception):
+        status_code = 400
+
+    usados = []
+
+    class Completions:
+        def create(self, model, **kwargs):
+            usados.append(model)
+            if model == "malo":
+                raise Error400("Error code: 400 tool_use_failed")
+            return "ok"
+
+    class Cliente:
+        chat = type("Chat", (), {"completions": Completions()})()
+
+    assert asistente._crear_con_respaldo(Cliente(), ["malo", "bueno"], messages=[]) == "ok"
+    assert usados == ["malo", "bueno"]
+
+
+def test_historial_sensor_resume_5_10_30_minutos(sistema):
+    import json as _json
+    for z, ts in ((9.8, 1), (14, 2), (11, 3)):
+        sistema.receptor.procesar_mensaje(_json.dumps({"values": [0, 0, z], "timestamp": ts}))
+    r = ejecutar(sistema, "historial_sensor")
+    assert set(r["resumen"]) == {"ultimos_5_min", "ultimos_10_min", "ultimos_30_min"}
+    assert r["resumen"]["ultimos_5_min"]["impactos"] == 1 and r["resumen"]["ultimos_5_min"]["movimientos"] == 1
+    assert r["ultimas_lecturas"][0]["estado"] == "MOVIMIENTO"
+
+
+def test_despacho_creado_por_la_ia_sube_la_version(sistema):
+    antes = sistema.despachos.version
+    ejecutar(sistema, "registrar_despacho", contenedor="CONT-IA", cliente="X", destino="Callao",
+             hora_salida="23:59", valor_usd=10)
+    assert sistema.despachos.version > antes
+    assert sistema.repo.obtener_despacho("CONT-IA")["origen"] == "asistente_ia"

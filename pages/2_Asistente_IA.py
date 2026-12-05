@@ -152,7 +152,8 @@ if pregunta:
             st.markdown(texto)
             st.session_state.mensajes_ui.append({"role": "assistant", "content": texto, "herramientas": ejecuciones})
             if any(e["nombre"] in ("registrar_despacho", "procesar_despacho_completo") for e in ejecuciones):
-                datos_cambiaron()
+                datos_cambiaron()  # la página Despachos lo muestra al instante (en todas las sesiones)
+                st.toast("Despacho guardado: ya aparece en la página Despachos.", icon="📝")
             if sugerida:
                 st.rerun()
         except LimiteGroq as error:

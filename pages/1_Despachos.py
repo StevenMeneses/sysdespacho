@@ -39,7 +39,11 @@ with st.expander("Registrar despacho", expanded=False, icon="➕"):
                 st.error(f"No se pudo registrar: {error}")
 
 
-@st.fragment(run_every=30)
+ORIGENES = {"asistente_ia": "🤖 Asistente IA", "automatizacion_completa": "🤖 Asistente IA (con avisos)",
+            "panel": "📝 Formulario", "demo": "🎬 Demostración"}
+
+
+@st.fragment(run_every=10)
 def tabla():
     despachos = despachos_con_estado(sistema, version_datos())
     if not despachos:
@@ -53,6 +57,7 @@ def tabla():
         "Hora programada": d["hora_programada"], "Minutos": d["minutos_restantes"],
         "Estado": d["estado"], "Sensor": d["estado_sensor"], "US$": d["valor_usd"],
         "TC compra": d["tipo_cambio_compra"], "S/": d["valor_soles"],
+        "Creado por": ORIGENES.get(d.get("origen"), d.get("origen") or "Panel"),
     } for d in visibles]), hide_index=True, width="stretch",
         column_config={"US$": st.column_config.NumberColumn(format="%.2f"),
                        "S/": st.column_config.NumberColumn(format="%.2f"),

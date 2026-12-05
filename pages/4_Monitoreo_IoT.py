@@ -17,6 +17,16 @@ receptor = sistema.receptor
 zona = sistema.config.zona_horaria
 
 with st.sidebar:
+    st.caption("SENSOR (CELULAR)")
+    registrados = [d["contenedor"] for d in sistema.repo.listar_despachos()]
+    opciones = sorted(set(registrados) | {receptor.contenedor})
+    elegido = st.selectbox("Instalado en el contenedor", opciones, index=opciones.index(receptor.contenedor),
+                           help="Simula mover el mismo celular a otra carga. Las lecturas nuevas se "
+                                "guardan con este contenedor; el anterior conserva su última lectura.")
+    if elegido != receptor.contenedor:
+        receptor.asignar_contenedor(elegido)
+        datos_cambiaron()
+        st.rerun()
     limite = st.selectbox("Ventana de análisis", [50, 100, 250, 500], index=1,
                           format_func=lambda n: f"{n} lecturas")
     st.caption("LECTURA DE PRUEBA")

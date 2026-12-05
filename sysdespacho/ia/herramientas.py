@@ -2,7 +2,9 @@
 las nuevas que consultan despachos, sensor y tipo de cambio."""
 
 import json
+import math
 from datetime import date, timedelta
+from zoneinfo import ZoneInfo
 
 from sysdespacho.despachos.clasificador import clasificar_por_minutos
 from sysdespacho.ia.conocimiento import TEMAS_DISPONIBLES, informacion
@@ -29,21 +31,23 @@ def _funcion(nombre, descripcion, propiedades=None, requeridos=None):
 CONTENEDOR = {"type": "string", "description": "Código, ej. CONT-001."}
 DATOS_DESPACHO = {"contenedor": CONTENEDOR, "cliente": {"type": "string"}, "destino": {"type": "string"},
                   "minutos_restantes": {"type": "integer", "description": "Negativo si ya pasó."},
+                  "hora_salida": {"type": "string", "description": "HH:MM, ej. 16:50"},
                   "valor_usd": {"type": "number"}}
-REQUERIDOS = ["contenedor", "cliente", "destino", "minutos_restantes"]
+REQUERIDOS = ["contenedor", "cliente", "destino"]
 SOLO_SI_LO_PIDEN = " Solo si el usuario lo pide expresamente."
 
 # Descripciones cortas a propósito: cada token cuenta en el plan gratuito de Groq (8000 tokens/min).
 HERRAMIENTAS = [
     _funcion("clasificar_despacho", "Estado según minutos restantes (no guarda nada).",
-             {"minutos_restantes": DATOS_DESPACHO["minutos_restantes"]}, ["minutos_restantes"]),
+             {"minutos_restantes": DATOS_DESPACHO["minutos_restantes"],
+              "hora_salida": DATOS_DESPACHO["hora_salida"]}),
     _funcion("registrar_despacho", "Registra un despacho (base de datos y Google Sheets)." + SOLO_SI_LO_PIDEN,
              DATOS_DESPACHO, REQUERIDOS),
     _funcion("consultar_despacho", "Detalle de un despacho: estado, sensor, US$, S/ y prioridad.",
              {"contenedor": CONTENEDOR}, ["contenedor"]),
     _funcion("consultar_sensor", "Última lectura y resumen del sensor IoT.", {"contenedor": CONTENEDOR}),
-    _funcion("historial_sensor", "Movimientos e impactos del sensor en los últimos N minutos.",
-             {"minutos": {"type": "integer"}}),
+    _funcion("historial_sensor", "Registro de monitoreo IoT: resumen de 5, 10 y 30 min, últimas lecturas y "
+             "eventos de los últimos N minutos.", {"minutos": {"type": "integer"}}),
     _funcion("consultar_tipo_cambio", "Dólar BCRP vigente en una fecha AAAA-MM-DD (por defecto hoy).",
              {"fecha": {"type": "string"}}),
     _funcion("informacion_proyecto", "Información del proyecto SysDespacho por tema.",
@@ -81,12 +85,54 @@ Relaciona las TAs cuando ayude (ej.: un IMPACTO → di destino, valor en soles y
 Registrar o enviar correo/WhatsApp solo si lo piden; si faltan datos, pídelos. No uses las
 herramientas individuales junto con procesar_despacho_completo. No inventes datos: si preguntan a quién
 se avisó, di solo lo que indican los DATOS EN VIVO (canal ENVIADO o NO enviado y por qué).
+Si piden el registro del monitoreo o las últimas lecturas, usa historial_sensor y resume por 5, 10 y
+30 min (y las últimas lecturas con su hora).
+Si el usuario da una hora de salida, pásala en hora_salida (ej. "16:50"); el sistema calcula los minutos.
+Los argumentos de las herramientas son JSON: solo valores literales, nunca operaciones ni fórmulas.
 """.strip()
+
+
+def minutos_hasta(hora_texto: str, ahora=None, zona: str = "America/Lima") -> int:
+    ahora = ahora or ahora_utc()
+    return math.trunc((hora_de_hoy(hora_texto, ahora, zona) - ahora).total_seconds() / 60)
+
+
+def hora_de_hoy(hora_texto: str, ahora=None, zona: str = "America/Lima"):
+    """Minutos desde ahora hasta HH:MM de hoy (Lima). Si dan 4:50 sin a.m./p.m., elige la más
+    cercana a la hora actual (4:50 o 16:50). Negativo si ya pasó."""
+    texto = hora_texto.strip().lower().replace(".", "").replace(" ", "")
+    tarde = texto.endswith("pm")
+    manana = texto.endswith("am")
+    texto = texto.removesuffix("pm").removesuffix("am")
+    h, _, m = texto.partition(":")
+    h, m = int(h), int(m or 0)
+    if not (0 <= h <= 23 and 0 <= m <= 59):
+        raise ValueError(f"Hora no válida: {hora_texto}")
+    local = (ahora or ahora_utc()).astimezone(ZoneInfo(zona))
+    if tarde and h < 12:
+        candidatas = [h + 12]
+    elif manana and h == 12:
+        candidatas = [0]
+    elif tarde or manana or h >= 12:
+        candidatas = [h]
+    else:
+        candidatas = [h, h + 12]
+    horas = [local.replace(hour=c, minute=m, second=0, microsecond=0) for c in candidatas]
+    return min(horas, key=lambda h: abs((h - local).total_seconds()))
 
 
 class Herramientas:
     def __init__(self, sistema):
         self.s = sistema
+
+    def _minutos(self, args):
+        """minutos_restantes o, si el usuario dio una hora, se calcula aquí (no en el modelo)."""
+        if args.get("hora_salida"):
+            args["minutos_restantes"] = minutos_hasta(args["hora_salida"], zona=self.s.config.zona_horaria)
+        if args.get("minutos_restantes") is None:
+            raise ValueError("Falta la hora de salida o los minutos restantes del despacho.")
+        args["minutos_restantes"] = int(args["minutos_restantes"])
+        return args["minutos_restantes"]
 
     # ---------- utilidades ----------
     def _datos_despacho(self, args):
@@ -98,8 +144,9 @@ class Herramientas:
             return {"contenedor": contenedor, "cliente": guardado.get("cliente", ""),
                     "destino": guardado.get("destino", ""), "minutos_restantes": estado.minutos,
                     "estado": estado.estado}
-        if "minutos_restantes" not in args:
-            raise ValueError(f"El contenedor {contenedor} no está registrado; indica los minutos restantes.")
+        if args.get("minutos_restantes") is None and not args.get("hora_salida"):
+            raise ValueError(f"El contenedor {contenedor} no está registrado; indica la hora de salida.")
+        self._minutos(args)
         return {"contenedor": contenedor, "cliente": args.get("cliente", "—"),
                 "destino": args.get("destino", "—"), "minutos_restantes": args["minutos_restantes"],
                 "estado": clasificar_por_minutos(args["minutos_restantes"]).value}
@@ -111,7 +158,9 @@ class Herramientas:
                 f"Minutos restantes: {d['minutos_restantes']}\nEstado: {d['estado']}")
 
     def _registrar(self, args, origen):
-        hora = ahora_utc() + timedelta(minutes=int(args["minutos_restantes"]))
+        minutos = self._minutos(args)
+        hora = (hora_de_hoy(args["hora_salida"], zona=self.s.config.zona_horaria) if args.get("hora_salida")
+                else ahora_utc() + timedelta(minutes=minutos))
         despacho = self.s.despachos.registrar(
             contenedor=args["contenedor"], cliente=args["cliente"], destino=args["destino"],
             hora_programada=hora, valor_usd=float(args.get("valor_usd") or 0), origen=origen)
@@ -132,7 +181,7 @@ class Herramientas:
 
     # ---------- herramientas ----------
     def clasificar_despacho(self, args):
-        m = args["minutos_restantes"]
+        m = self._minutos(args)
         return {"minutos_restantes": m, "estado": clasificar_por_minutos(m).value}
 
     def registrar_despacho(self, args):
@@ -166,14 +215,18 @@ class Herramientas:
                 "ultimas_100_lecturas": conteo}
 
     def historial_sensor(self, args):
-        from sysdespacho.ia.contexto import eventos_sensor
-        minutos = max(1, min(int(args.get("minutos") or 60), 1440))
+        from sysdespacho.ia.contexto import eventos_sensor, resumen_por_ventanas
+        minutos = max(1, min(int(args.get("minutos") or 30), 1440))
         lecturas = self.s.receptor.lecturas(500)
         eventos = eventos_sensor(lecturas, minutos, limite=30)
         zona = self.s.config.zona_horaria
         return {
-            "contenedor": self.s.receptor.contenedor, "ventana_minutos": minutos,
-            "lecturas_en_memoria": len(lecturas),
+            "contenedor": self.s.receptor.contenedor, "conexion_mqtt": self.s.receptor.estado_conexion,
+            "resumen": resumen_por_ventanas(lecturas),
+            "ultimas_lecturas": [{"hora": formatear(l["recibido_en"], zona, "%H:%M:%S"), "estado": l["estado"],
+                                  "x": round(l["eje_x"], 2), "y": round(l["eje_y"], 2), "z": round(l["eje_z"], 2),
+                                  "variacion": l["variacion"]} for l in reversed(lecturas[-5:])],
+            "ventana_minutos": minutos,
             "impactos": sum(1 for e in eventos if e["estado"] == "IMPACTO"),
             "movimientos": sum(1 for e in eventos if e["estado"] == "MOVIMIENTO"),
             "eventos": [{"hora": formatear(e["recibido_en"], zona, "%d/%m %H:%M:%S"), "estado": e["estado"],

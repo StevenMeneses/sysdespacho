@@ -28,6 +28,26 @@ def eventos_sensor(lecturas, minutos: int = 60, ahora=None, limite: int = 10):
     return list(reversed(eventos))[:limite]
 
 
+VENTANAS = (5, 10, 30)
+
+
+def resumen_por_ventanas(lecturas, ahora=None, ventanas=VENTANAS) -> dict:
+    """Lecturas del registro de monitoreo agrupadas en los últimos 5, 10 y 30 minutos."""
+    ahora = ahora or datetime.now(timezone.utc)
+    resumen = {}
+    for minutos in ventanas:
+        desde = ahora - timedelta(minutes=minutos)
+        filas = [l for l in lecturas if a_utc(l["recibido_en"]) >= desde]
+        resumen[f"ultimos_{minutos}_min"] = {
+            "lecturas": len(filas),
+            "normales": sum(1 for l in filas if l["estado"] == "NORMAL"),
+            "movimientos": sum(1 for l in filas if l["estado"] == "MOVIMIENTO"),
+            "impactos": sum(1 for l in filas if l["estado"] == "IMPACTO"),
+            "variacion_max": round(max((l["variacion"] for l in filas), default=0.0), 2),
+        }
+    return resumen
+
+
 def contexto_en_vivo(sistema, ahora=None) -> str:
     zona = sistema.config.zona_horaria
     ahora = ahora or datetime.now(timezone.utc)
@@ -68,7 +88,7 @@ def contexto_en_vivo(sistema, ahora=None) -> str:
     lecturas = r.lecturas(300)
     registrado = any(e.despacho["contenedor"] == r.contenedor for e in estados)
     if not registrado:
-        lineas.append(f"OJO: el sensor está instalado en {r.contenedor} por configuración, pero {r.contenedor} "
+        lineas.append(f"OJO: el sensor está instalado en {r.contenedor}, pero {r.contenedor} "
                       "NO está registrado como despacho: no tiene cliente, hora, valor ni prioridad. "
                       "Si preguntan, explícalo y sugiere registrarlo (página Despachos o pidiéndotelo).")
     if lecturas:
@@ -76,6 +96,10 @@ def contexto_en_vivo(sistema, ahora=None) -> str:
         hace = int((ahora - a_utc(u["recibido_en"])).total_seconds() // 60)
         lineas.append(f"Sensor en {r.contenedor} (conexión MQTT: {r.estado_conexion}): última lectura "
                       f"{u['estado']} hace {hace} min, variación {u['variacion']:.2f} m/s².")
+        ventanas = resumen_por_ventanas(lecturas, ahora)
+        lineas.append("Registro de monitoreo (lecturas guardadas): " + "; ".join(
+            f"últimos {m} min: {v['lecturas']} lecturas ({v['movimientos']} mov., {v['impactos']} imp.)"
+            for m, v in zip(VENTANAS, ventanas.values())) + ".")
         eventos = eventos_sensor(lecturas, 60, ahora, 5)
         if eventos:
             lineas.append("Movimientos/impactos de la última hora: " + "; ".join(

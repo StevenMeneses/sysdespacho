@@ -65,3 +65,20 @@ def test_notificador_sin_configurar_no_falla(config):
     resultado = Notificador(config).enviar("a", "b")
     assert resultado["correo"].startswith("no configurado")
     assert resultado["whatsapp"].startswith("no configurado")
+
+
+def test_celular_reasignado_a_otro_contenedor(sistema):
+    hora = datetime.now(timezone.utc) + timedelta(hours=2)
+    for cont in ("CONT-001", "CONT-002"):
+        sistema.despachos.registrar(contenedor=cont, cliente="Cliente", destino="Callao",
+                                    hora_programada=hora, valor_usd=1000)
+    r = sistema.receptor
+    r.procesar_mensaje(msg(14, 100))  # impacto en CONT-001
+    assert r.asignar_contenedor("cont-002")
+    assert r.contenedor == "CONT-002" and r.lecturas() == []
+    r.procesar_mensaje(msg(11, 101))  # movimiento, ahora en CONT-002
+    assert r.lecturas()[-1]["contenedor"] == "CONT-002"
+    sistema.despachos.invalidar_cache()
+    prioridades = {e.despacho["contenedor"]: e.prioridad for e in sistema.despachos.todos()}
+    assert prioridades == {"CONT-001": "ALTA", "CONT-002": "MEDIA"}  # CONT-001 conserva su impacto
+    assert r.asignar_contenedor("CONT-001") and r.lecturas()[-1]["estado"] == "IMPACTO"

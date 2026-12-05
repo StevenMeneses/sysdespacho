@@ -51,7 +51,7 @@ def configurar_pagina(titulo: str):
 @st.cache_data(ttl=30, show_spinner=False)
 def despachos_con_estado(_sistema, version: int):
     zona = _sistema.config.zona_horaria
-    return [e.como_dict(zona) for e in _sistema.despachos.todos()]
+    return [{**e.como_dict(zona), "origen": e.despacho.get("origen", "panel")} for e in _sistema.despachos.todos()]
 
 
 @st.cache_data(ttl=30, show_spinner=False)
@@ -69,8 +69,9 @@ def tipos_de_cambio(_sistema, version: int, limite: int = 60):
 
 
 def version_datos() -> int:
-    """Se incrementa cuando una página cambia datos, para refrescar las cachés."""
-    return st.session_state.setdefault("version_datos", 0)
+    """Cambia cuando alguien (una página o el asistente IA) modifica datos, para refrescar las cachés
+    en todas las sesiones abiertas."""
+    return obtener_sistema().despachos.version * 1000 + st.session_state.setdefault("version_datos", 0)
 
 
 def datos_cambiaron():

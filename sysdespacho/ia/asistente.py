@@ -39,6 +39,11 @@ def _es_limite(error) -> bool:
     return type(error).__name__ == "RateLimitError" or getattr(error, "status_code", None) == 429
 
 
+def _es_llamada_mal_formada(error) -> bool:
+    """Groq responde 400 'tool_use_failed' cuando el modelo escribe argumentos que no son JSON."""
+    return getattr(error, "status_code", None) == 400 and "tool_use_failed" in str(error)
+
+
 def _crear(cliente, **kwargs):
     for intento, espera in enumerate((*ESPERAS_429, None)):
         try:
@@ -67,13 +72,20 @@ def _crear_con_respaldo(cliente, modelos, **kwargs):
     for espera in (0, *ESPERAS_429):
         if espera:
             time.sleep(espera)
+        mal_formadas = 0
         for modelo in modelos:
             extra = {"reasoning_effort": "low"} if modelo.startswith("openai/gpt-oss") else {}
             try:
                 return cliente.chat.completions.create(model=modelo, **kwargs, **extra)
             except Exception as error:
+                if _es_llamada_mal_formada(error):
+                    mal_formadas += 1  # el modelo armó mal los argumentos: prueba con el otro modelo
+                    continue
                 if not _es_limite(error):
                     raise
+        if mal_formadas == len(modelos):
+            raise LimiteGroq("No pude interpretar bien los datos. Escríbelos así: "
+                             "contenedor, cliente, destino, hora de salida (ej. 16:50) y valor en US$.")
     raise LimiteGroq("Groq está recibiendo muchas consultas en este minuto. "
                      "Espera unos segundos y vuelve a preguntar.")
 

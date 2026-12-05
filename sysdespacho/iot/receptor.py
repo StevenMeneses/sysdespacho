@@ -48,6 +48,7 @@ class ReceptorIoT:
         self.bitacora: deque = deque(maxlen=300)
         self._vistos: deque = deque(maxlen=5000)
         self._ultima_guardada: Optional[dict] = None
+        self._ultimas: dict = {}  # última lectura de cada contenedor por el que pasó el sensor
         self.total_guardadas = 0
         self.recibidas = 0
         self.version = 0
@@ -69,10 +70,31 @@ class ReceptorIoT:
 
     def ultima_lectura_de(self, contenedor: str):
         """(True, lectura|None) si este receptor vigila ese contenedor; (False, None) si no."""
-        if contenedor != self.contenedor:
-            return False, None
         with self._lock:
-            return True, (self.buffer[-1] if self.buffer else None)
+            if contenedor == self.contenedor:
+                return True, (self.buffer[-1] if self.buffer else None)
+            if contenedor in self._ultimas:
+                return True, self._ultimas[contenedor]
+            return False, None
+
+    def asignar_contenedor(self, contenedor: str) -> bool:
+        """Mueve el sensor (el celular) a otro contenedor sin reiniciar nada: las lecturas que lleguen
+        desde ahora se guardan con ese código. El contenedor anterior conserva su última lectura."""
+        contenedor = contenedor.strip().upper()
+        if not contenedor or contenedor == self.contenedor:
+            return False
+        anterior = self.contenedor
+        with self._lock:
+            if self.buffer:
+                self._ultimas[anterior] = self.buffer[-1]
+            self.contenedor = contenedor
+            self.buffer.clear()
+            self._ultima_guardada = None
+            self.total_guardadas = 0
+            self.version += 1
+        self.log(f"Sensor reasignado: {anterior} → {contenedor}.", "ok")
+        self.cargar_historial()
+        return True
 
     # ---------- Inicio ----------
     def cargar_historial(self, limite: int = 500) -> None:
@@ -174,6 +196,8 @@ class ReceptorIoT:
             self.log(f"No se pudo guardar la lectura: {error}", "err")
             nueva = True  # igual se muestra en el panel
         with self._lock:
+            if lectura["contenedor"] != self.contenedor:
+                return None  # llegó justo mientras se reasignaba el sensor
             self.buffer.append(lectura)
             self._ultima_guardada = lectura
             if nueva:

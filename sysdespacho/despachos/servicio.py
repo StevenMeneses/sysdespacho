@@ -81,6 +81,7 @@ class ServicioDespachos:
         # en este servidor). Evita leer Firestore en cada refresco del panel.
         self.ultima_lectura_en_memoria = ultima_lectura_en_memoria
         self._cache_tc = (None, [])  # (momento, lista ordenada desc)
+        self.version = 0  # sube con cada cambio: las páginas lo usan para refrescar sus cachés
         self._segundos_cache_tc = segundos_cache_tc
 
     # ---------- caché del tipo de cambio ----------
@@ -93,6 +94,7 @@ class ServicioDespachos:
 
     def invalidar_cache(self):
         self._cache_tc = (None, [])
+        self.version += 1
 
     def _tc_hasta(self, fecha):
         objetivo = fecha.isoformat()
@@ -113,6 +115,7 @@ class ServicioDespachos:
     def registrar(self, **datos) -> dict:
         despacho = nuevo_despacho(zona=self.zona, **datos)
         self.repo.guardar_despacho(despacho)
+        self.version += 1
         return despacho
 
     def valorizar(self, despacho: dict):
