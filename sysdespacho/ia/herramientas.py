@@ -89,6 +89,7 @@ Si piden el registro del monitoreo o las últimas lecturas, usa historial_sensor
 30 min (y las últimas lecturas con su hora).
 Si el usuario da una hora de salida, pásala en hora_salida (ej. "16:50"); el sistema calcula los minutos.
 Los argumentos de las herramientas son JSON: solo valores literales, nunca operaciones ni fórmulas.
+Al informar un registro, menciona Google Sheets solo si el resultado dice "registrado".
 """.strip()
 
 

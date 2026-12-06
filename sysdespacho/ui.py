@@ -43,8 +43,6 @@ def configurar_pagina(titulo: str):
         st.caption("SYSDESPACHO · Agroindustrias Huaral")
         nube = "☁️" if sistema.repo.en_la_nube else "💾"
         st.markdown(f"{nube} **Datos:** {sistema.repo.nombre}")
-        if not sistema.repo.en_la_nube:
-            st.caption("Sin clave de Firebase: los datos se borran al reiniciar.")
     return sistema
 
 

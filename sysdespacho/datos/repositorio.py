@@ -1,4 +1,4 @@
-"""Contrato de almacenamiento y una implementación en memoria (para pruebas y modo demo).
+"""Contrato de almacenamiento y una implementación en memoria (para pruebas y modo local).
 
 Colecciones:
 - despachos   (id = contenedor)
@@ -46,7 +46,7 @@ def id_lectura(lectura: dict) -> Optional[str]:
 
 
 class RepositorioMemoria(Repositorio):
-    nombre = "Memoria (modo demo, se borra al reiniciar)"
+    nombre = "Memoria del servidor"
     en_la_nube = False
 
     def __init__(self):

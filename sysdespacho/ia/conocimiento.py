@@ -82,7 +82,7 @@ Colecciones: despachos (un documento por contenedor), sensores/{contenedor}/lect
 solo entra el servidor con la cuenta de servicio (Firebase Admin SDK). Para cuidar la cuota gratuita
 (50 000 lecturas y 20 000 escrituras al día): las lecturas NORMAL repetidas del sensor se guardan cada
 10 segundos, el panel del sensor lee de memoria, las listas se guardan en caché y los retrasos se
-revisan cada 2 minutos. Sin la clave de Firebase el sistema funciona en modo demo (memoria).
+revisan cada 2 minutos. Sin la clave de Firebase el sistema guarda los datos en la memoria del servidor.
 """,
     "tecnologias": """
 Python 3, Streamlit (interfaz web), Groq (IA, modelo openai/gpt-oss-20b y Whisper), Firebase Admin /
